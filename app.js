@@ -336,7 +336,7 @@ function obtenerDatosFormulario() {
             .value.trim();
 
         const liga = validarLiga(
-            bloque.querySelector(".liga").value.trim() || ""
+            bloque.querySelector(".liga").value.trim()
         );
 
         const archivo =
@@ -805,13 +805,15 @@ function mostrarParticipantes() {
 // ENLACE COMO TEXTO OPCIONAL
 // =============================================
 
+// =============================================
 // ENLACE OPCIONAL
+// =============================================
 
 if (regalo.liga && regalo.liga.trim()) {
 
     try {
 
-        const url = new URL(regalo.liga);
+        const url = new URL(regalo.liga.trim());
 
         if (url.protocol === "https:" || url.protocol === "http:") {
 
