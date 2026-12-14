@@ -423,3 +423,12 @@ footer {
     }
 
 }
+    .advertencia {
+    background: #fff8e7;
+    border-left: 4px solid #e6a23c;
+    padding: 12px 15px;
+    border-radius: 8px;
+    color: #795500;
+    font-size: 14px;
+    line-height: 1.6;
+}
