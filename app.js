@@ -172,8 +172,8 @@ document.querySelectorAll(".imagen").forEach(input => {
             return;
         }
 
-        if (archivo.size > 2 * 1024 * 1024) {
-            alert("La imagen debe pesar máximo 2 MB.");
+        if (archivo.size > 10 * 1024 * 1024) {
+            alert("La imagen debe pesar máximo 10 MB.");
             this.value = "";
             preview.src = "";
             preview.style.display = "none";
@@ -273,8 +273,8 @@ function obtenerDatosFormulario() {
                 throw new Error("Formato de imagen no permitido.");
             }
 
-            if (archivo.size > 2 * 1024 * 1024) {
-                throw new Error("La imagen debe pesar máximo 2 MB.");
+            if (archivo.size > 10 * 1024 * 1024) {
+                throw new Error("La imagen debe pesar máximo 10 MB.");
             }
 
         }
