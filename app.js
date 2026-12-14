@@ -336,7 +336,7 @@ function obtenerDatosFormulario() {
             .value.trim();
 
         const liga = validarLiga(
-            bloque.querySelector(".liga").value.trim()
+            bloque.querySelector(".liga").value.trim() || ""
         );
 
         const archivo =
@@ -403,10 +403,6 @@ function obtenerDatosFormulario() {
 
 }
 
-
-// =============================================
-// SUBIR IMÁGENES A FIREBASE STORAGE
-// =============================================
 
 
 // =============================================
@@ -809,41 +805,57 @@ function mostrarParticipantes() {
 // ENLACE COMO TEXTO OPCIONAL
 // =============================================
 
-const textoLiga = document.createElement("p");
+// ENLACE OPCIONAL
 
 if (regalo.liga && regalo.liga.trim()) {
 
-    textoLiga.textContent = regalo.liga;
+    try {
+
+        const url = new URL(regalo.liga);
+
+        if (url.protocol === "https:" || url.protocol === "http:") {
+
+            const enlace = document.createElement("a");
+
+            enlace.href = url.href;
+
+            enlace.textContent = "Ver producto ↗";
+
+            enlace.target = "_blank";
+
+            enlace.rel = "noopener noreferrer";
+
+            item.appendChild(enlace);
+
+        } else {
+
+            const aviso = document.createElement("p");
+
+            aviso.textContent = "Enlace no válido.";
+
+            item.appendChild(aviso);
+
+        }
+
+    } catch {
+
+        const aviso = document.createElement("p");
+
+        aviso.textContent = "Enlace no válido.";
+
+        item.appendChild(aviso);
+
+    }
 
 } else {
 
-    textoLiga.textContent = "Sin enlace de compra.";
+    const sinLiga = document.createElement("p");
+
+    sinLiga.textContent = "Sin enlace de compra.";
+
+    item.appendChild(sinLiga);
 
 }
-
-item.appendChild(textoLiga);
-
-
-// AGREGAR PRODUCTO
-
-productos.appendChild(item);
-
-});
-
-
-// AGREGAR PRODUCTOS A LA TARJETA
-
-tarjeta.appendChild(productos);
-
-
-// AGREGAR TARJETA A LA LISTA
-
-lista.appendChild(tarjeta);
-
-});
-
-}
-
 
 // =============================================
 // ESCUCHAR FIRESTORE EN TIEMPO REAL
