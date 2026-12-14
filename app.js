@@ -26,14 +26,6 @@ import {
 "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 import {
-    getStorage,
-    ref,
-    uploadBytes,
-    getDownloadURL
-} from
-"https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
-
-import {
     getFunctions,
     httpsCallable
 } from
@@ -62,6 +54,13 @@ const firebaseConfig = {
 
 };
 
+// =============================================
+// CONFIGURACIÓN CLOUDINARY
+// =============================================
+
+const CLOUDINARY_CLOUD_NAME = "dkhq5smiw";
+const CLOUDINARY_UPLOAD_PRESET = "intercambio_regalos";
+
 
 // =============================================
 // INICIALIZAR FIREBASE
@@ -84,8 +83,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 const db = getFirestore(app);
-
-const storage = getStorage(app);
 
 const functions = getFunctions(app, "us-central1");
 
@@ -411,7 +408,110 @@ function obtenerDatosFormulario() {
 // SUBIR IMÁGENES A FIREBASE STORAGE
 // =============================================
 
+
+// =============================================
+// SUBIR IMÁGENES A CLOUDINARY
+// =============================================
+
+async function subirImagenCloudinary(archivo) {
+
+    if (!archivo) return "";
+
+    const tiposPermitidos = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif"
+    ];
+
+    if (!tiposPermitidos.includes(archivo.type)) {
+        throw new Error("Formato de imagen no permitido.");
+    }
+
+    if (archivo.size > 2 * 1024 * 1024) {
+        throw new Error("La imagen debe pesar máximo 2 MB.");
+    }
+
+    const datos = new FormData();
+
+    datos.append("file", archivo);
+
+    datos.append(
+        "upload_preset",
+        CLOUDINARY_UPLOAD_PRESET
+    );
+
+    const respuesta = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+        {
+            method: "POST",
+            body: datos
+        }
+    );
+
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok) {
+
+        console.error("Error Cloudinary:", resultado);
+
+        throw new Error(
+            resultado.error?.message ||
+            "No se pudo subir la imagen a Cloudinary."
+        );
+
+    }
+
+    if (!resultado.secure_url) {
+        throw new Error("Cloudinary no devolvió la URL de la imagen.");
+    }
+
+    return resultado.secure_url;
+
+}
+
+
+// =============================================
+// PREPARAR LOS TRES REGALOS
+// =============================================
+
 async function subirImagenes(regalos) {
+
+    const regalosFinales = [];
+
+    for (const regalo of regalos) {
+
+        let imagen = "";
+
+        if (regalo.archivo) {
+
+            mostrarMensaje(
+                "Subiendo imágenes a Cloudinary...",
+                "exito"
+            );
+
+            imagen = await subirImagenCloudinary(
+                regalo.archivo
+            );
+
+        }
+
+        regalosFinales.push({
+
+            producto: regalo.producto,
+
+            liga: regalo.liga,
+
+            imagen: imagen
+
+        });
+
+    }
+
+    return regalosFinales;
+
+}
+
 
     const regalosFinales = [];
 
@@ -775,64 +875,24 @@ function mostrarParticipantes() {
             }
 
 
-            // ENLACE
+            
+// =============================================
+// ENLACE COMO TEXTO OPCIONAL
+// =============================================
 
-            if (regalo.liga) {
+const textoLiga = document.createElement("p");
 
-                try {
+if (regalo.liga && regalo.liga.trim()) {
 
-                    const url = new URL(regalo.liga);
+    textoLiga.textContent = regalo.liga;
 
-                    if (
-                        url.protocol === "https:" ||
-                        url.protocol === "http:"
-                    ) {
+} else {
 
-                        const enlace = document.createElement("a");
-
-                        enlace.href = url.href;
-
-                        enlace.textContent = "Ver producto ↗";
-
-                        enlace.target = "_blank";
-
-                        enlace.rel = "noopener noreferrer";
-
-                        item.appendChild(enlace);
-
-                    }
-
-                } catch {
-
-                    const aviso = document.createElement("p");
-
-                    aviso.textContent = "Enlace no válido.";
-
-                    item.appendChild(aviso);
-
-                }
-
-            } else {
-
-                const sinLiga = document.createElement("p");
-
-                sinLiga.textContent = "Sin enlace de compra.";
-
-                item.appendChild(sinLiga);
-
-            }
-
-            productos.appendChild(item);
-
-        });
-
-        tarjeta.appendChild(productos);
-
-        lista.appendChild(tarjeta);
-
-    });
+    textoLiga.textContent = "Sin enlace de compra.";
 
 }
+
+item.appendChild(textoLiga);
 
 
 // =============================================
