@@ -1,10 +1,6 @@
-
 // =============================================
-// PARTE 1 DE 3
 // FIREBASE Y AUTENTICACIÓN
 // =============================================
-
-// IMPORTAR FIREBASE 11.6.0
 
 import { initializeApp } from
 "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
@@ -20,23 +16,16 @@ import {
     getFirestore,
     collection,
     doc,
+    setDoc,
     onSnapshot,
     deleteDoc
 } from
 "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-import {
-    getFunctions,
-    httpsCallable
-} from
-"https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js";
-
 
 // =============================================
 // CONFIGURACIÓN FIREBASE
 // =============================================
-
-// PEGA AQUÍ LOS DATOS REALES DE TU PROYECTO
 
 const firebaseConfig = {
 
@@ -66,25 +55,9 @@ const CLOUDINARY_UPLOAD_PRESET = "intercambio_regalos";
 // INICIALIZAR FIREBASE
 // =============================================
 
-if (
-    Object.values(firebaseConfig).some(valor =>
-        !valor || valor.startsWith("PEGA_AQUI")
-    )
-) {
-
-    throw new Error(
-        "Debes configurar los datos reales de Firebase."
-    );
-
-}
-
 const app = initializeApp(firebaseConfig);
-
 const auth = getAuth(app);
-
 const db = getFirestore(app);
-
-const functions = getFunctions(app, "us-central1");
 
 
 // =============================================
@@ -93,26 +66,16 @@ const functions = getFunctions(app, "us-central1");
 
 const participantesRef = collection(db, "participantes");
 
-const registrarParticipante = httpsCallable(
-    functions,
-    "registrarParticipante"
-);
-
 
 // =============================================
 // ELEMENTOS HTML
 // =============================================
 
 const formulario = document.getElementById("formulario");
-
 const botonGuardar = formulario.querySelector(".guardar");
-
 const mensaje = document.getElementById("mensaje");
-
 const estadoConexion = document.getElementById("estadoConexion");
-
 const lista = document.getElementById("listaParticipantes");
-
 const total = document.getElementById("total");
 
 
@@ -121,13 +84,9 @@ const total = document.getElementById("total");
 // =============================================
 
 let usuarioActual = null;
-
 let participantesActuales = [];
-
 let detenerEscucha = null;
-
 let enviando = false;
-
 let conexionLista = false;
 
 
@@ -138,11 +97,9 @@ let conexionLista = false;
 function mostrarMensaje(texto, tipo = "error") {
 
     mensaje.textContent = texto;
-
     mensaje.className = tipo;
 
 }
-
 
 function mostrarError(error) {
 
@@ -157,24 +114,12 @@ function mostrarError(error) {
             "No hay conexión a internet.",
 
         "permission-denied":
-            "No tienes permisos para realizar esta operación.",
-
-        "functions/not-found":
-            "No se encontró la función registrarParticipante.",
-
-        "functions/already-exists":
-            "Este nombre ya está registrado.",
-
-        "functions/resource-exhausted":
-            "Ya se alcanzó el límite de cinco participantes.",
-
-        "storage/unauthorized":
-            "No tienes permiso para subir esta imagen."
+            "No tienes permisos para realizar esta operación."
 
     };
 
-    return errores[error.code] ||
-        error.message ||
+    return errores[error?.code] ||
+        error?.message ||
         "Ocurrió un error inesperado.";
 
 }
@@ -187,19 +132,12 @@ function mostrarError(error) {
 window.mostrarSeccion = function(id) {
 
     document.querySelectorAll(".seccion").forEach(seccion => {
-
         seccion.classList.remove("activa");
-
     });
 
     document.getElementById(id).classList.add("activa");
 
 };
-
-// =============================================
-// PARTE 2 DE 3
-// VALIDACIONES, IMÁGENES Y GUARDADO
-// =============================================
 
 
 // =============================================
@@ -211,17 +149,12 @@ document.querySelectorAll(".imagen").forEach(input => {
     input.addEventListener("change", function() {
 
         const archivo = this.files[0];
-
         const preview = this.parentElement.querySelector(".preview");
 
         if (!archivo) {
-
             preview.src = "";
-
             preview.style.display = "none";
-
             return;
-
         }
 
         const tiposPermitidos = [
@@ -232,41 +165,26 @@ document.querySelectorAll(".imagen").forEach(input => {
         ];
 
         if (!tiposPermitidos.includes(archivo.type)) {
-
             alert("Selecciona una imagen JPG, PNG, WEBP o GIF.");
-
             this.value = "";
-
             preview.src = "";
-
             preview.style.display = "none";
-
             return;
-
         }
 
         if (archivo.size > 2 * 1024 * 1024) {
-
             alert("La imagen debe pesar máximo 2 MB.");
-
             this.value = "";
-
             preview.src = "";
-
             preview.style.display = "none";
-
             return;
-
         }
 
         const lector = new FileReader();
 
         lector.onload = function(evento) {
-
             preview.src = evento.target.result;
-
             preview.style.display = "block";
-
         };
 
         lector.readAsDataURL(archivo);
@@ -282,22 +200,18 @@ document.querySelectorAll(".imagen").forEach(input => {
 
 function validarLiga(valor) {
 
-    // El enlace es opcional y se guarda como texto.
     if (!valor) return "";
 
-    // No comprobar si es una URL real.
-    // Solamente respetar el límite de Firestore.
     if (valor.length > 2000) {
-
         throw new Error(
             "El texto del enlace no puede superar 2000 caracteres."
         );
-
     }
 
     return valor;
 
 }
+
 
 // =============================================
 // OBTENER DATOS DEL FORMULARIO
@@ -305,35 +219,27 @@ function validarLiga(valor) {
 
 function obtenerDatosFormulario() {
 
-    const nombre = document.getElementById("nombre")
-        .value.trim();
+    const nombre = document.getElementById("nombre").value.trim();
 
     if (!nombre) {
-
         throw new Error("Por favor escribe tu nombre.");
-
     }
 
     if (nombre.length > 60) {
-
         throw new Error("El nombre no puede superar 60 caracteres.");
-
     }
 
     const bloques = document.querySelectorAll(".regalo");
 
     if (bloques.length !== 3) {
-
         throw new Error("Debes registrar exactamente tres regalos.");
-
     }
 
     const regalos = [];
 
     bloques.forEach((bloque, indice) => {
 
-        const producto = bloque.querySelector(".producto")
-            .value.trim();
+        const producto = bloque.querySelector(".producto").value.trim();
 
         const liga = validarLiga(
             bloque.querySelector(".liga").value.trim()
@@ -343,19 +249,15 @@ function obtenerDatosFormulario() {
             bloque.querySelector(".imagen").files[0] || null;
 
         if (!producto) {
-
             throw new Error(
                 `Debes escribir el nombre del regalo ${indice + 1}.`
             );
-
         }
 
         if (producto.length > 100) {
-
             throw new Error(
                 "El nombre del producto no puede superar 100 caracteres."
             );
-
         }
 
         if (archivo) {
@@ -368,41 +270,29 @@ function obtenerDatosFormulario() {
             ];
 
             if (!tiposPermitidos.includes(archivo.type)) {
-
                 throw new Error("Formato de imagen no permitido.");
-
             }
 
             if (archivo.size > 2 * 1024 * 1024) {
-
                 throw new Error("La imagen debe pesar máximo 2 MB.");
-
             }
 
         }
 
         regalos.push({
-
             producto: producto,
-
             liga: liga,
-
             archivo: archivo
-
         });
 
     });
 
     return {
-
         nombre: nombre,
-
         regalos: regalos
-
     };
 
 }
-
 
 
 // =============================================
@@ -412,21 +302,6 @@ function obtenerDatosFormulario() {
 async function subirImagenCloudinary(archivo) {
 
     if (!archivo) return "";
-
-    const tiposPermitidos = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/gif"
-    ];
-
-    if (!tiposPermitidos.includes(archivo.type)) {
-        throw new Error("Formato de imagen no permitido.");
-    }
-
-    if (archivo.size > 2 * 1024 * 1024) {
-        throw new Error("La imagen debe pesar máximo 2 MB.");
-    }
 
     const datos = new FormData();
 
@@ -486,20 +361,14 @@ async function subirImagenes(regalos) {
                 "exito"
             );
 
-            imagen = await subirImagenCloudinary(
-                regalo.archivo
-            );
+            imagen = await subirImagenCloudinary(regalo.archivo);
 
         }
 
         regalosFinales.push({
-
             producto: regalo.producto,
-
             liga: regalo.liga,
-
             imagen: imagen
-
         });
 
     }
@@ -520,40 +389,28 @@ formulario.addEventListener("submit", async function(evento) {
     if (enviando) return;
 
     if (!usuarioActual || !conexionLista) {
-
         mostrarMensaje("Espera a que Firebase se conecte.");
-
         return;
-
     }
 
     enviando = true;
-
     botonGuardar.disabled = true;
-
     botonGuardar.textContent = "Guardando...";
 
     try {
 
-        // VALIDAR FORMULARIO
-
         const datos = obtenerDatosFormulario();
 
-        // COMPROBAR SI YA TIENE REGISTRO
-
+        // Comprobar si ya tiene registro
         if (
             participantesActuales.some(persona =>
                 persona.id === usuarioActual.uid
             )
         ) {
-
             throw new Error("Ya tienes un registro.");
-
         }
 
-        // COMPROBAR NOMBRE REPETIDO
-        // La comprobación definitiva la realiza el backend.
-
+        // Comprobar nombre repetido
         const normalizar = texto =>
             texto.normalize("NFKC")
                 .trim()
@@ -564,49 +421,36 @@ formulario.addEventListener("submit", async function(evento) {
                 normalizar(persona.nombre) === normalizar(datos.nombre)
             )
         ) {
-
             throw new Error("Este nombre ya está registrado.");
-
         }
 
-        // SUBIR IMÁGENES
-
+        // Subir imágenes
         mostrarMensaje("Subiendo imágenes...", "exito");
-
         const regalos = await subirImagenes(datos.regalos);
 
-        // GUARDAR EN FIRESTORE MEDIANTE CLOUD FUNCTION
-
+        // Guardar en Firestore
         mostrarMensaje("Guardando tus regalos en Firebase...", "exito");
 
-        await registrarParticipante({
-
-            nombre: datos.nombre,
-
-            regalos: regalos
-
-        });
-
-        // MENSAJE DE ÉXITO
+        await setDoc(
+            doc(db, "participantes", usuarioActual.uid),
+            {
+                nombre: datos.nombre,
+                regalos: regalos,
+                fechaRegistro: new Date().toISOString()
+            }
+        );
 
         mostrarMensaje(
             "¡Tus regalos se guardaron correctamente! 🎉",
             "exito"
         );
 
-        // LIMPIAR FORMULARIO
-
         formulario.reset();
 
         document.querySelectorAll(".preview").forEach(img => {
-
             img.src = "";
-
             img.style.display = "none";
-
         });
-
-        // MOSTRAR PARTICIPANTES
 
         window.mostrarSeccion("participantes");
 
@@ -617,20 +461,12 @@ formulario.addEventListener("submit", async function(evento) {
     } finally {
 
         enviando = false;
-
         botonGuardar.disabled = !conexionLista;
-
         botonGuardar.textContent = "Guardar mis regalos 🎁";
 
     }
 
 });
-
-
-// =============================================
-// PARTE 3 DE 3
-// MOSTRAR, ELIMINAR Y SINCRONIZAR
-// =============================================
 
 
 // =============================================
@@ -640,21 +476,13 @@ formulario.addEventListener("submit", async function(evento) {
 window.eliminarParticipante = async function(uid, nombre) {
 
     if (!usuarioActual) {
-
         alert("No hay una sesión activa.");
-
         return;
-
     }
 
-    // SOLAMENTE SE PUEDE ELIMINAR EL REGISTRO PROPIO
-
     if (uid !== usuarioActual.uid) {
-
         alert("Solamente puedes eliminar tu propio registro.");
-
         return;
-
     }
 
     const confirmar = confirm(
@@ -687,196 +515,129 @@ window.eliminarParticipante = async function(uid, nombre) {
 function mostrarParticipantes() {
 
     total.textContent = participantesActuales.length;
-
     lista.innerHTML = "";
 
     if (participantesActuales.length === 0) {
 
         const vacio = document.createElement("p");
-
         vacio.className = "vacio";
-
         vacio.textContent =
             "Todavía no hay participantes registrados.";
-
         lista.appendChild(vacio);
-
         return;
 
     }
 
     participantesActuales.forEach(persona => {
 
-        // TARJETA DEL PARTICIPANTE
-
         const tarjeta = document.createElement("article");
-
         tarjeta.className = "participante";
 
-
-        // BOTÓN ELIMINAR (SOLO PROPIETARIO)
-
+        // Botón eliminar (solo propietario)
         if (persona.id === usuarioActual?.uid) {
 
             const botonEliminar = document.createElement("button");
-
             botonEliminar.type = "button";
-
             botonEliminar.className = "eliminar";
-
             botonEliminar.textContent = "🗑️";
-
             botonEliminar.title = "Eliminar mi registro";
-
             botonEliminar.setAttribute(
                 "aria-label",
                 "Eliminar mi registro"
             );
 
             botonEliminar.addEventListener("click", () => {
-
-                window.eliminarParticipante(
-                    persona.id,
-                    persona.nombre
-                );
-
+                window.eliminarParticipante(persona.id, persona.nombre);
             });
 
             tarjeta.appendChild(botonEliminar);
 
         }
 
-
-        // NOMBRE
-
+        // Nombre
         const titulo = document.createElement("h3");
-
         titulo.textContent = "👤 " + persona.nombre;
-
         tarjeta.appendChild(titulo);
 
-
-        // PRODUCTOS
-
+        // Productos
         const productos = document.createElement("div");
-
         productos.className = "productos";
 
         (persona.regalos || []).forEach((regalo, indice) => {
 
             const item = document.createElement("div");
-
             item.className = "producto-card";
 
-
-            // NOMBRE DEL REGALO
-
+            // Nombre del regalo
             const nombre = document.createElement("h4");
-
             nombre.textContent =
                 `Opción ${indice + 1}: ${regalo.producto}`;
-
             item.appendChild(nombre);
 
-
-            // IMAGEN
-
+            // Imagen
             if (regalo.imagen) {
 
                 const imagen = document.createElement("img");
-
                 imagen.src = regalo.imagen;
-
                 imagen.alt = regalo.producto;
-
                 imagen.loading = "lazy";
-
-                imagen.onerror = function() {
-
-                    this.remove();
-
-                };
-
+                imagen.onerror = function() { this.remove(); };
                 item.appendChild(imagen);
 
             }
-            
-// =============================================
-// ENLACE COMO TEXTO OPCIONAL
-// =============================================
 
-// =============================================
-// ENLACE OPCIONAL
-// =============================================
+            // Enlace opcional
+            if (regalo.liga && regalo.liga.trim()) {
 
-if (regalo.liga && regalo.liga.trim()) {
+                try {
 
-    try {
+                    const url = new URL(regalo.liga.trim());
 
-        const url = new URL(regalo.liga.trim());
+                    if (url.protocol === "https:" || url.protocol === "http:") {
 
-        if (url.protocol === "https:" || url.protocol === "http:") {
+                        const enlace = document.createElement("a");
+                        enlace.href = url.href;
+                        enlace.textContent = "Ver producto ↗";
+                        enlace.target = "_blank";
+                        enlace.rel = "noopener noreferrer";
+                        item.appendChild(enlace);
 
-            const enlace = document.createElement("a");
+                    } else {
 
-            enlace.href = url.href;
+                        const aviso = document.createElement("p");
+                        aviso.textContent = "Enlace no válido.";
+                        item.appendChild(aviso);
 
-            enlace.textContent = "Ver producto ↗";
+                    }
 
-            enlace.target = "_blank";
+                } catch {
 
-            enlace.rel = "noopener noreferrer";
+                    const aviso = document.createElement("p");
+                    aviso.textContent = "Enlace no válido.";
+                    item.appendChild(aviso);
 
-            item.appendChild(enlace);
+                }
 
-        } else {
+            } else {
 
-            const aviso = document.createElement("p");
+                const sinLiga = document.createElement("p");
+                sinLiga.textContent = "Sin enlace de compra.";
+                item.appendChild(sinLiga);
 
-            aviso.textContent = "Enlace no válido.";
+            }
 
-            item.appendChild(aviso);
+            productos.appendChild(item);
 
-        }
+        });
 
-    } catch {
+        tarjeta.appendChild(productos);
+        lista.appendChild(tarjeta);
 
-        const aviso = document.createElement("p");
-
-        aviso.textContent = "Enlace no válido.";
-
-        item.appendChild(aviso);
-
-    }
-
-} else {
-
-    const sinLiga = document.createElement("p");
-
-    sinLiga.textContent = "Sin enlace de compra.";
-
-    item.appendChild(sinLiga);
+    });
 
 }
-// AGREGAR PRODUCTO
-
-productos.appendChild(item);
-
-});
 
 
-// AGREGAR PRODUCTOS A LA TARJETA
-
-tarjeta.appendChild(productos);
-
-
-// AGREGAR TARJETA A LA LISTA
-
-lista.appendChild(tarjeta);
-
-});
-
-}
 // =============================================
 // ESCUCHAR FIRESTORE EN TIEMPO REAL
 // =============================================
@@ -884,9 +645,7 @@ lista.appendChild(tarjeta);
 function escucharParticipantes() {
 
     if (detenerEscucha) {
-
         detenerEscucha();
-
     }
 
     detenerEscucha = onSnapshot(
@@ -896,30 +655,20 @@ function escucharParticipantes() {
         snapshot => {
 
             participantesActuales = snapshot.docs.map(documento => ({
-
                 id: documento.id,
-
                 ...documento.data()
-
             }));
 
-            // ORDENAR POR NOMBRE
-
+            // Ordenar por nombre
             participantesActuales.sort((a, b) =>
-
-                a.nombre.localeCompare(b.nombre, "es")
-
+                (a.nombre || "").localeCompare(b.nombre || "", "es")
             );
-
-            // ACTUALIZAR PANTALLA
 
             mostrarParticipantes();
 
             conexionLista = true;
-
             estadoConexion.textContent =
                 "Conectado con Firebase. Actualización en tiempo real activa.";
-
             botonGuardar.disabled = enviando;
 
         },
@@ -929,9 +678,7 @@ function escucharParticipantes() {
             console.error("Error Firestore:", error);
 
             conexionLista = false;
-
             botonGuardar.disabled = true;
-
             estadoConexion.textContent =
                 "No se pudieron consultar los participantes.";
 
@@ -958,7 +705,6 @@ onAuthStateChanged(auth, async usuario => {
                 "Iniciando sesión anónima...";
 
             await signInAnonymously(auth);
-
             return;
 
         }
@@ -975,26 +721,11 @@ onAuthStateChanged(auth, async usuario => {
         console.error("Error de autenticación:", error);
 
         usuarioActual = null;
-
         conexionLista = false;
-
         botonGuardar.disabled = true;
-
-        estadoConexion.textContent =
-            "No se pudo iniciar sesión.";
-
+        estadoConexion.textContent = "No se pudo iniciar sesión.";
         mostrarMensaje(mostrarError(error));
 
     }
 
 });
-
-
-// =============================================
-// INICIAR APLICACIÓN
-// =============================================
-
-mostrarParticipantes();
-
-
-
