@@ -285,39 +285,22 @@ document.querySelectorAll(".imagen").forEach(input => {
 
 function validarLiga(valor) {
 
+    // El enlace es opcional y se guarda como texto.
     if (!valor) return "";
 
-    let url;
+    // No comprobar si es una URL real.
+    // Solamente respetar el límite de Firestore.
+    if (valor.length > 2000) {
 
-    try {
-
-        url = new URL(valor);
-
-    } catch {
-
-        throw new Error("Uno de los enlaces no es válido.");
+        throw new Error(
+            "El texto del enlace no puede superar 2000 caracteres."
+        );
 
     }
 
-    if (
-        url.protocol !== "https:" &&
-        url.protocol !== "http:"
-    ) {
-
-        throw new Error("El enlace debe comenzar con HTTP o HTTPS.");
-
-    }
-
-    if (url.href.length > 2000) {
-
-        throw new Error("El enlace supera los 2000 caracteres.");
-
-    }
-
-    return url.href;
+    return valor;
 
 }
-
 
 // =============================================
 // OBTENER DATOS DEL FORMULARIO
