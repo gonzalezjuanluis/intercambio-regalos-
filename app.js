@@ -513,75 +513,6 @@ async function subirImagenes(regalos) {
 }
 
 
-    const regalosFinales = [];
-
-    const uid = usuarioActual.uid;
-
-    const extensiones = {
-
-        "image/jpeg": "jpg",
-
-        "image/png": "png",
-
-        "image/webp": "webp",
-
-        "image/gif": "gif"
-
-    };
-
-    for (let i = 0; i < regalos.length; i++) {
-
-        const regalo = regalos[i];
-
-        let imagen = "";
-
-        if (regalo.archivo) {
-
-            const extension = extensiones[regalo.archivo.type];
-
-            const nombreArchivo =
-                `regalo-${i + 1}-${crypto.randomUUID()}.${extension}`;
-
-            const ruta =
-                `participantes/${uid}/${nombreArchivo}`;
-
-            const referencia = ref(storage, ruta);
-
-            await uploadBytes(
-
-                referencia,
-
-                regalo.archivo,
-
-                {
-
-                    contentType: regalo.archivo.type
-
-                }
-
-            );
-
-            imagen = await getDownloadURL(referencia);
-
-        }
-
-        regalosFinales.push({
-
-            producto: regalo.producto,
-
-            liga: regalo.liga,
-
-            imagen: imagen
-
-        });
-
-    }
-
-    return regalosFinales;
-
-}
-
-
 // =============================================
 // GUARDAR PARTICIPANTE
 // =============================================
@@ -873,8 +804,6 @@ function mostrarParticipantes() {
                 item.appendChild(imagen);
 
             }
-
-
             
 // =============================================
 // ENLACE COMO TEXTO OPCIONAL
@@ -893,6 +822,27 @@ if (regalo.liga && regalo.liga.trim()) {
 }
 
 item.appendChild(textoLiga);
+
+
+// AGREGAR PRODUCTO
+
+productos.appendChild(item);
+
+});
+
+
+// AGREGAR PRODUCTOS A LA TARJETA
+
+tarjeta.appendChild(productos);
+
+
+// AGREGAR TARJETA A LA LISTA
+
+lista.appendChild(tarjeta);
+
+});
+
+}
 
 
 // =============================================
