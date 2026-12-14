@@ -1,706 +1,88 @@
-
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Intercambio de Regalos</title>
-    <link rel="stylesheet" href="estilos.css">
-
-    <style>
-        .participante {
-            position: relative;
-        }
-
-        .eliminar {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            width: 40px;
-            height: 40px;
-            border: none;
-            border-radius: 10px;
-            background: #ffe5e5;
-            color: #c62828;
-            font-size: 20px;
-            cursor: pointer;
-            transition: 0.3s;
-        }
-
-        .eliminar:hover {
-            background: #c62828;
-            color: white;
-            transform: scale(1.08);
-        }
-
-        .participante h3 {
-            padding-right: 50px;
-        }
-
-        .preview {
-            display: none;
-            max-width: 150px;
-            max-height: 150px;
-            object-fit: contain;
-            margin-top: 10px;
-        }
-
-        .producto-card img {
-            max-width: 180px;
-            max-height: 180px;
-            object-fit: contain;
-            display: block;
-            margin: 10px 0;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intercambio de Regalos</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
+  <div class="container">
+    <h1>
+      🎁 Intercambio de Regalos
+      <span>3 opciones</span>
+    </h1>
+    <p class="subtitle">Registra tu nombre y exactamente tres regalos que te gustaría recibir.</p>
 
-<header>
-    <div class="logo">🎁 Intercambio</div>
+    <form id="giftForm">
+      <div class="field-group">
+        <label for="participantName">Tu nombre *</label>
+        <input type="text" id="participantName" placeholder="Ej: Ana García" required autocomplete="off">
+      </div>
 
-    <nav>
-        <button type="button" onclick="mostrarSeccion('registro')">
-            Registrar regalos
-        </button>
-
-        <button type="button" onclick="mostrarSeccion('participantes')">
-            Ver registros
-        </button>
-    </nav>
-</header>
-
-<main>
-
-    <section class="bienvenida">
-        <h1>¡Llegó la hora del intercambio!</h1>
-        <p>Registra tus tres opciones de regalo y comparte tus ideas con los demás.</p>
-        <span>✨ Solo participan 5 personas ✨</span>
-    </section>
-
-    <!-- REGISTRO -->
-
-    <section id="registro" class="seccion activa">
-
-        <div class="contenedor">
-
-            <h2>Registra tus regalos</h2>
-
-            <p class="descripcion">
-                Escribe tu nombre y agrega tus tres opciones favoritas.
-            </p>
-
-            <form id="formulario" novalidate>
-
-                <label for="nombre">Tu nombre *</label>
-
-                <input
-                    type="text"
-                    id="nombre"
-                    placeholder="Ej. Andrea"
-                    maxlength="60"
-                >
-
-                <div id="regalos">
-
-                    <!-- OPCIÓN 1 -->
-
-                    <div class="regalo">
-
-                        <h3>🎁 Opción 1</h3>
-
-                        <label>Nombre del producto *</label>
-
-                        <input
-                            type="text"
-                            class="producto"
-                            placeholder="Ej. Audífonos inalámbricos"
-                            maxlength="100"
-                        >
-
-                        <label>Liga del producto (opcional)</label>
-
-                        <input
-                            type="text"
-                            class="liga"
-                            placeholder="Amazon, Mercado Libre, etc."
-                        >
-
-                        <label>Imagen del producto (opcional)</label>
-
-                        <input type="file" class="imagen" accept="image/*">
-
-                        <img class="preview" alt="Vista previa">
-
-                    </div>
-
-                    <!-- OPCIÓN 2 -->
-
-                    <div class="regalo">
-
-                        <h3>🎁 Opción 2</h3>
-
-                        <label>Nombre del producto *</label>
-
-                        <input
-                            type="text"
-                            class="producto"
-                            placeholder="Ej. Mochila"
-                            maxlength="100"
-                        >
-
-                        <label>Liga del producto (opcional)</label>
-
-                        <input
-                            type="text"
-                            class="liga"
-                            placeholder="Amazon, Mercado Libre, etc."
-                        >
-
-                        <label>Imagen del producto (opcional)</label>
-
-                        <input type="file" class="imagen" accept="image/*">
-
-                        <img class="preview" alt="Vista previa">
-
-                    </div>
-
-                    <!-- OPCIÓN 3 -->
-
-                    <div class="regalo">
-
-                        <h3>🎁 Opción 3</h3>
-
-                        <label>Nombre del producto *</label>
-
-                        <input
-                            type="text"
-                            class="producto"
-                            placeholder="Ej. Perfume"
-                            maxlength="100"
-                        >
-
-                        <label>Liga del producto (opcional)</label>
-
-                        <input
-                            type="text"
-                            class="liga"
-                            placeholder="Amazon, Mercado Libre, etc."
-                        >
-
-                        <label>Imagen del producto (opcional)</label>
-
-                        <input type="file" class="imagen" accept="image/*">
-
-                        <img class="preview" alt="Vista previa">
-
-                    </div>
-
-                </div>
-
-                <button type="submit" class="guardar">
-                    Guardar mis regalos 🎁
-                </button>
-
-                <p id="mensaje" role="status"></p>
-
-            </form>
-
+      <!-- Regalo 1 -->
+      <div class="gift-card" data-gift-index="0">
+        <div class="gift-header">
+          <h3>🎁 Regalo 1</h3>
         </div>
-
-    </section>
-
-
-    <!-- VER REGISTROS -->
-
-    <section id="participantes" class="seccion">
-
-        <div class="contenedor">
-
-            <h2>Lista de participantes</h2>
-
-            <p class="descripcion">
-                Aquí puedes consultar los regalos de cada persona.
-                Si alguien se equivocó, puedes eliminar su registro.
-            </p>
-
-            <div class="contador">
-                <span id="total">0</span> / 5 personas registradas
-            </div>
-
-            <div id="listaParticipantes">
-
-                <p class="vacio">
-                    Todavía no hay participantes registrados.
-                </p>
-
-            </div>
-
+        <div class="gift-row">
+          <input type="text" class="gift-name" placeholder="Nombre del regalo *" required>
+          <input type="url" class="gift-link" placeholder="Enlace opcional (URL)">
+          <div class="file-input-wrapper">
+            <input type="file" class="gift-image-input" accept="image/*" id="giftImg0">
+            <label for="giftImg0" class="file-label">📷 Subir imagen (opcional)</label>
+            <div class="preview-container" id="preview0"></div>
+          </div>
         </div>
-
-    </section>
-
-</main>
-
-<footer>
-    <p>🎄 Intercambio de regalos | Hecho con cariño ❤️</p>
-</footer>
-
-
-<script>
-
-// =====================================
-// CAMBIAR ENTRE SECCIONES
-// =====================================
-
-function mostrarSeccion(id) {
-
-    document.querySelectorAll('.seccion').forEach(seccion => {
-        seccion.classList.remove('activa');
-    });
-
-    document.getElementById(id).classList.add('activa');
-
-    if (id === 'participantes') {
-        mostrarParticipantes();
-    }
-
-}
-
-
-// =====================================
-// OBTENER PARTICIPANTES
-// =====================================
-
-function obtenerParticipantes() {
-
-    try {
-        const datos = JSON.parse(
-            localStorage.getItem('intercambio') || '[]'
-        );
-
-        return Array.isArray(datos) ? datos : [];
-
-    } catch (error) {
-        return [];
-    }
-
-}
-
-
-// =====================================
-// VISTA PREVIA DE IMÁGENES
-// =====================================
-
-document.querySelectorAll('.imagen').forEach(input => {
-
-    input.addEventListener('change', function() {
-
-        const archivo = this.files[0];
-
-        const preview = this.parentElement.querySelector('.preview');
-
-        if (!archivo) {
-            preview.src = '';
-            preview.style.display = 'none';
-            return;
-        }
-
-        if (!archivo.type.startsWith('image/')) {
-            alert('Selecciona una imagen válida.');
-            this.value = '';
-            return;
-        }
-
-        if (archivo.size > 2 * 1024 * 1024) {
-            alert('La imagen debe pesar máximo 2 MB.');
-            this.value = '';
-            return;
-        }
-
-        const lector = new FileReader();
-
-        lector.onload = function(e) {
-            preview.src = e.target.result;
-            preview.style.display = 'block';
-        };
-
-        lector.readAsDataURL(archivo);
-
-    });
-
-});
-
-
-// =====================================
-// GUARDAR REGISTRO
-// =====================================
-
-document.getElementById('formulario')
-.addEventListener('submit', async function(e) {
-
-    e.preventDefault();
-
-    const formulario = this;
-    const boton = formulario.querySelector('.guardar');
-    const mensaje = document.getElementById('mensaje');
-
-    const nombre = document.getElementById('nombre')
-        .value.trim();
-
-    let participantes = obtenerParticipantes();
-
-    // VALIDAR NOMBRE
-
-    if (!nombre) {
-        mensaje.textContent = 'Por favor escribe tu nombre.';
-        return;
-    }
-
-    // VALIDAR CUPO
-
-    if (participantes.length >= 5) {
-        mensaje.textContent = 'Ya se registraron las 5 personas.';
-        return;
-    }
-
-    // VALIDAR NOMBRE REPETIDO
-
-    if (participantes.some(persona =>
-        persona.nombre.toLowerCase() === nombre.toLowerCase()
-    )) {
-        mensaje.textContent = 'Este nombre ya está registrado.';
-        return;
-    }
-
-    const bloques = document.querySelectorAll('.regalo');
-
-    // VALIDAR TRES PRODUCTOS
-
-    for (const bloque of bloques) {
-
-        if (!bloque.querySelector('.producto').value.trim()) {
-            mensaje.textContent = 'Debes escribir los tres regalos.';
-            return;
-        }
-
-    }
-
-    boton.disabled = true;
-    boton.textContent = 'Guardando...';
-
-    try {
-
-        const regalos = [];
-
-        for (const bloque of bloques) {
-
-            const producto = bloque.querySelector('.producto')
-                .value.trim();
-
-            // ENLACE OPCIONAL
-
-            const liga = bloque.querySelector('.liga')
-                .value.trim();
-
-            const archivo = bloque.querySelector('.imagen').files[0];
-
-            let imagen = '';
-
-            // IMAGEN OPCIONAL
-
-            if (archivo) {
-
-                if (!archivo.type.startsWith('image/')) {
-                    throw new Error('Selecciona una imagen válida.');
-                }
-
-                if (archivo.size > 2 * 1024 * 1024) {
-                    throw new Error('La imagen debe pesar máximo 2 MB.');
-                }
-
-                imagen = await new Promise((resolve, reject) => {
-
-                    const lector = new FileReader();
-
-                    lector.onload = () => resolve(lector.result);
-
-                    lector.onerror = () => reject(
-                        new Error('No se pudo leer la imagen.')
-                    );
-
-                    lector.readAsDataURL(archivo);
-
-                });
-
-            }
-
-            regalos.push({
-                producto,
-                liga,
-                imagen
-            });
-
-        }
-
-        // COMPROBAR NUEVAMENTE
-
-        participantes = obtenerParticipantes();
-
-        if (participantes.length >= 5) {
-            throw new Error('Ya se completaron los 5 registros.');
-        }
-
-        if (participantes.some(persona =>
-            persona.nombre.toLowerCase() === nombre.toLowerCase()
-        )) {
-            throw new Error('Este nombre ya está registrado.');
-        }
-
-        // GUARDAR
-
-        participantes.push({
-            nombre,
-            regalos
-        });
-
-        localStorage.setItem(
-            'intercambio',
-            JSON.stringify(participantes)
-        );
-
-        mensaje.textContent =
-            '¡Tus regalos se guardaron correctamente! 🎉';
-
-        formulario.reset();
-
-        document.querySelectorAll('.preview').forEach(img => {
-            img.src = '';
-            img.style.display = 'none';
-        });
-
-        mostrarParticipantes();
-
-        setTimeout(() => {
-            mostrarSeccion('participantes');
-        }, 1200);
-
-    } catch (error) {
-
-        mensaje.textContent =
-            error.message || 'Ocurrió un error al guardar.';
-
-    } finally {
-
-        boton.disabled = false;
-        boton.textContent = 'Guardar mis regalos 🎁';
-
-    }
-
-});
-
-
-// =====================================
-// ELIMINAR PARTICIPANTE
-// =====================================
-
-function eliminarParticipante(index) {
-
-    const participantes = obtenerParticipantes();
-
-    const persona = participantes[index];
-
-    if (!persona) return;
-
-    const confirmar = confirm(
-        `¿Deseas eliminar el registro de ${persona.nombre} y sus tres regalos?`
-    );
-
-    if (!confirmar) return;
-
-    participantes.splice(index, 1);
-
-    try {
-
-        localStorage.setItem(
-            'intercambio',
-            JSON.stringify(participantes)
-        );
-
-        mostrarParticipantes();
-
-        alert('¡El registro se eliminó correctamente! 🗑️');
-
-    } catch (error) {
-
-        alert('No se pudo eliminar el registro.');
-
-    }
-
-}
-
-
-// =====================================
-// MOSTRAR PARTICIPANTES
-// =====================================
-
-function mostrarParticipantes() {
-
-    const participantes = obtenerParticipantes();
-
-    const lista = document.getElementById('listaParticipantes');
-
-    document.getElementById('total').textContent =
-        participantes.length;
-
-    lista.innerHTML = '';
-
-    if (participantes.length === 0) {
-
-        const vacio = document.createElement('p');
-
-        vacio.className = 'vacio';
-
-        vacio.textContent =
-            'Todavía no hay participantes registrados.';
-
-        lista.appendChild(vacio);
-
-        return;
-    }
-
-    participantes.forEach((persona, index) => {
-
-        // TARJETA
-
-        const tarjeta = document.createElement('article');
-
-        tarjeta.className = 'participante';
-
-
-        // BOTÓN DE PAPELERA
-
-        const botonEliminar = document.createElement('button');
-
-        botonEliminar.type = 'button';
-
-        botonEliminar.className = 'eliminar';
-
-        botonEliminar.textContent = '🗑️';
-
-        botonEliminar.title = 'Eliminar participante';
-
-        botonEliminar.setAttribute(
-            'aria-label',
-            'Eliminar registro de ' + persona.nombre
-        );
-
-        botonEliminar.addEventListener('click', () => {
-            eliminarParticipante(index);
-        });
-
-        tarjeta.appendChild(botonEliminar);
-
-
-        // NOMBRE
-
-        const titulo = document.createElement('h3');
-
-        titulo.textContent = '👤 ' + persona.nombre;
-
-        tarjeta.appendChild(titulo);
-
-
-        // REGALOS
-
-        const productos = document.createElement('div');
-
-        productos.className = 'productos';
-
-        persona.regalos.forEach((regalo, numero) => {
-
-            const item = document.createElement('div');
-
-            item.className = 'producto-card';
-
-
-            // NOMBRE DEL PRODUCTO
-
-            const nombre = document.createElement('h4');
-
-            nombre.textContent =
-                `Opción ${numero + 1}: ${regalo.producto}`;
-
-            item.appendChild(nombre);
-
-
-            // IMAGEN
-
-            if (regalo.imagen) {
-
-                const imagen = document.createElement('img');
-
-                imagen.src = regalo.imagen;
-
-                imagen.alt = regalo.producto;
-
-                item.appendChild(imagen);
-
-            }
-
-
-            // ENLACE OPCIONAL
-
-            if (regalo.liga) {
-
-                const enlace = document.createElement('a');
-
-                const url = regalo.liga.trim();
-
-                enlace.href = /^https?:\/\//i.test(url)
-                    ? url
-                    : 'https://' + url;
-
-                enlace.textContent = 'Ver producto ↗';
-
-                enlace.target = '_blank';
-
-                enlace.rel = 'noopener noreferrer';
-
-                item.appendChild(enlace);
-
-            } else {
-
-                const sinLiga = document.createElement('p');
-
-                sinLiga.textContent = 'Sin enlace de compra.';
-
-                item.appendChild(sinLiga);
-
-            }
-
-            productos.appendChild(item);
-
-        });
-
-        tarjeta.appendChild(productos);
-
-        lista.appendChild(tarjeta);
-
-    });
-
-}
-
-
-// =====================================
-// INICIAR
-// =====================================
-
-mostrarParticipantes();
-
-</script>
-
+      </div>
+
+      <!-- Regalo 2 -->
+      <div class="gift-card" data-gift-index="1">
+        <div class="gift-header">
+          <h3>🎁 Regalo 2</h3>
+        </div>
+        <div class="gift-row">
+          <input type="text" class="gift-name" placeholder="Nombre del regalo *" required>
+          <input type="url" class="gift-link" placeholder="Enlace opcional (URL)">
+          <div class="file-input-wrapper">
+            <input type="file" class="gift-image-input" accept="image/*" id="giftImg1">
+            <label for="giftImg1" class="file-label">📷 Subir imagen (opcional)</label>
+            <div class="preview-container" id="preview1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Regalo 3 -->
+      <div class="gift-card" data-gift-index="2">
+        <div class="gift-header">
+          <h3>🎁 Regalo 3</h3>
+        </div>
+        <div class="gift-row">
+          <input type="text" class="gift-name" placeholder="Nombre del regalo *" required>
+          <input type="url" class="gift-link" placeholder="Enlace opcional (URL)">
+          <div class="file-input-wrapper">
+            <input type="file" class="gift-image-input" accept="image/*" id="giftImg2">
+            <label for="giftImg2" class="file-label">📷 Subir imagen (opcional)</label>
+            <div class="preview-container" id="preview2"></div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary" id="submitBtn">
+        ✨ Registrar participación
+      </button>
+    </form>
+
+    <div id="statusMessage" class="status"></div>
+
+    <div class="participants-list">
+      <h2>Participantes registrados</h2>
+      <div id="participantsContainer">
+        <p class="loading-participants">Cargando participantes...</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
