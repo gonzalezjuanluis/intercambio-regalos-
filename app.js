@@ -48,17 +48,17 @@ import {
 
 const firebaseConfig = {
 
-    apiKey: "PEGA_AQUI_TU_API_KEY",
+    apiKey: "AIzaSyBC7T80RdRMs1vSSIduGoljQVkPlbeRtaM",
 
-    authDomain: "PEGA_AQUI_TU_AUTH_DOMAIN",
+    authDomain: "intercambio-registros.firebaseapp.com",
 
-    projectId: "PEGA_AQUI_TU_PROJECT_ID",
+    projectId: "intercambio-registros",
 
-    storageBucket: "PEGA_AQUI_TU_STORAGE_BUCKET",
+    storageBucket: "intercambio-registros.firebasestorage.app",
 
-    messagingSenderId: "PEGA_AQUI_TU_MESSAGING_SENDER_ID",
+    messagingSenderId: "955348228957",
 
-    appId: "PEGA_AQUI_TU_APP_ID"
+    appId: "1:955348228957:web:9d844f02ef021f2e16e6b4"
 
 };
 
