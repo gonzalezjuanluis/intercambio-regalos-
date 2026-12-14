@@ -856,7 +856,25 @@ if (regalo.liga && regalo.liga.trim()) {
     item.appendChild(sinLiga);
 
 }
+// AGREGAR PRODUCTO
 
+productos.appendChild(item);
+
+});
+
+
+// AGREGAR PRODUCTOS A LA TARJETA
+
+tarjeta.appendChild(productos);
+
+
+// AGREGAR TARJETA A LA LISTA
+
+lista.appendChild(tarjeta);
+
+});
+
+}
 // =============================================
 // ESCUCHAR FIRESTORE EN TIEMPO REAL
 // =============================================
