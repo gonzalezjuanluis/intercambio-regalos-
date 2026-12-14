@@ -1,285 +1,975 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  serverTimestamp,
-  onSnapshot,
-  query,
-  orderBy
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
-import {
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js';
 
-// ⚠️ REEMPLAZA CON TU CONFIGURACIÓN DE FIREBASE
+// =============================================
+// PARTE 1 DE 3
+// FIREBASE Y AUTENTICACIÓN
+// =============================================
+
+// IMPORTAR FIREBASE 11.6.0
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+    getAuth,
+    signInAnonymously,
+    onAuthStateChanged
+} from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+    getFirestore,
+    collection,
+    doc,
+    onSnapshot,
+    deleteDoc
+} from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+import {
+    getStorage,
+    ref,
+    uploadBytes,
+    getDownloadURL
+} from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
+
+import {
+    getFunctions,
+    httpsCallable
+} from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js";
+
+
+// =============================================
+// CONFIGURACIÓN FIREBASE
+// =============================================
+
+// PEGA AQUÍ LOS DATOS REALES DE TU PROYECTO
+
 const firebaseConfig = {
-  apiKey: "TU_API_KEY",
-  authDomain: "TU_PROYECTO.firebaseapp.com",
-  projectId: "TU_PROYECTO",
-  storageBucket: "TU_PROYECTO.appspot.com",
-  messagingSenderId: "TU_SENDER_ID",
-  appId: "TU_APP_ID"
+
+    apiKey: "PEGA_AQUI_TU_API_KEY",
+
+    authDomain: "PEGA_AQUI_TU_AUTH_DOMAIN",
+
+    projectId: "PEGA_AQUI_TU_PROJECT_ID",
+
+    storageBucket: "PEGA_AQUI_TU_STORAGE_BUCKET",
+
+    messagingSenderId: "PEGA_AQUI_TU_MESSAGING_SENDER_ID",
+
+    appId: "PEGA_AQUI_TU_APP_ID"
+
 };
 
-// Inicializar Firebase
+
+// =============================================
+// INICIALIZAR FIREBASE
+// =============================================
+
+if (
+    Object.values(firebaseConfig).some(valor =>
+        !valor || valor.startsWith("PEGA_AQUI")
+    )
+) {
+
+    throw new Error(
+        "Debes configurar los datos reales de Firebase."
+    );
+
+}
+
 const app = initializeApp(firebaseConfig);
+
+const auth = getAuth(app);
+
 const db = getFirestore(app);
+
 const storage = getStorage(app);
 
-// Referencias DOM
-const form = document.getElementById('giftForm');
-const participantNameInput = document.getElementById('participantName');
-const submitBtn = document.getElementById('submitBtn');
-const statusDiv = document.getElementById('statusMessage');
-const participantsContainer = document.getElementById('participantsContainer');
+const functions = getFunctions(app, "us-central1");
 
-// Almacenar archivos de imagen seleccionados (índice 0,1,2)
-const selectedFiles = [null, null, null];
-// Almacenar URLs de vista previa para liberar memoria
-const previewUrls = [null, null, null];
 
-// --- Funciones auxiliares ---
-function showStatus(message, type) {
-  statusDiv.textContent = message;
-  statusDiv.className = `status ${type}`;
-  if (type === 'success' || type === 'info') {
-    setTimeout(() => {
-      if (statusDiv.textContent === message) {
-        statusDiv.className = 'status';
-        statusDiv.textContent = '';
-      }
-    }, 6000);
-  }
+// =============================================
+// REFERENCIAS
+// =============================================
+
+const participantesRef = collection(db, "participantes");
+
+const registrarParticipante = httpsCallable(
+    functions,
+    "registrarParticipante"
+);
+
+
+// =============================================
+// ELEMENTOS HTML
+// =============================================
+
+const formulario = document.getElementById("formulario");
+
+const botonGuardar = formulario.querySelector(".guardar");
+
+const mensaje = document.getElementById("mensaje");
+
+const estadoConexion = document.getElementById("estadoConexion");
+
+const lista = document.getElementById("listaParticipantes");
+
+const total = document.getElementById("total");
+
+
+// =============================================
+// VARIABLES GLOBALES
+// =============================================
+
+let usuarioActual = null;
+
+let participantesActuales = [];
+
+let detenerEscucha = null;
+
+let enviando = false;
+
+let conexionLista = false;
+
+
+// =============================================
+// MENSAJES
+// =============================================
+
+function mostrarMensaje(texto, tipo = "error") {
+
+    mensaje.textContent = texto;
+
+    mensaje.className = tipo;
+
 }
 
-function clearPreview(index) {
-  const container = document.getElementById(`preview${index}`);
-  if (container) container.innerHTML = '';
-  if (previewUrls[index]) {
-    URL.revokeObjectURL(previewUrls[index]);
-    previewUrls[index] = null;
-  }
-  selectedFiles[index] = null;
+
+function mostrarError(error) {
+
+    console.error(error);
+
+    const errores = {
+
+        "auth/operation-not-allowed":
+            "Activa la autenticación anónima en Firebase.",
+
+        "auth/network-request-failed":
+            "No hay conexión a internet.",
+
+        "permission-denied":
+            "No tienes permisos para realizar esta operación.",
+
+        "functions/not-found":
+            "No se encontró la función registrarParticipante.",
+
+        "functions/already-exists":
+            "Este nombre ya está registrado.",
+
+        "functions/resource-exhausted":
+            "Ya se alcanzó el límite de cinco participantes.",
+
+        "storage/unauthorized":
+            "No tienes permiso para subir esta imagen."
+
+    };
+
+    return errores[error.code] ||
+        error.message ||
+        "Ocurrió un error inesperado.";
+
 }
 
-function renderPreview(index, file) {
-  const container = document.getElementById(`preview${index}`);
-  if (!container) return;
-  container.innerHTML = '';
 
-  if (previewUrls[index]) {
-    URL.revokeObjectURL(previewUrls[index]);
-  }
+// =============================================
+// CAMBIAR SECCIONES
+// =============================================
 
-  if (file) {
-    const url = URL.createObjectURL(file);
-    previewUrls[index] = url;
-    selectedFiles[index] = file;
+window.mostrarSeccion = function(id) {
 
-    const img = document.createElement('img');
-    img.src = url;
-    img.className = 'preview-img';
-    img.alt = 'Vista previa';
+    document.querySelectorAll(".seccion").forEach(seccion => {
 
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'preview-name';
-    nameSpan.textContent = file.name.length > 30
-      ? file.name.slice(0, 27) + '...'
-      : file.name;
+        seccion.classList.remove("activa");
 
-    container.appendChild(img);
-    container.appendChild(nameSpan);
-  } else {
-    selectedFiles[index] = null;
-  }
-}
-
-// --- Configurar listeners de imagen para los 3 regalos ---
-for (let i = 0; i < 3; i++) {
-  const input = document.getElementById(`giftImg${i}`);
-  input.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith('image/')) {
-        showStatus('Solo se permiten archivos de imagen.', 'error');
-        input.value = '';
-        clearPreview(i);
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        showStatus('La imagen no puede superar los 5 MB.', 'error');
-        input.value = '';
-        clearPreview(i);
-        return;
-      }
-      renderPreview(i, file);
-    } else {
-      clearPreview(i);
-    }
-  });
-}
-
-// --- Subir imagen a Storage y devolver URL ---
-async function uploadGiftImage(file, participantName, giftIndex) {
-  if (!file) return null;
-
-  const extension = file.name.split('.').pop() || 'jpg';
-  const sanitizedName = participantName
-    .replace(/[^a-zA-Z0-9]/g, '_')
-    .slice(0, 30);
-  const uniqueName = `regalos/${Date.now()}_${sanitizedName}_regalo${giftIndex + 1}.${extension}`;
-
-  const storageRef = ref(storage, uniqueName);
-  try {
-    const snapshot = await uploadBytes(storageRef, file);
-    const downloadURL = await getDownloadURL(snapshot.ref);
-    return downloadURL;
-  } catch (error) {
-    console.error('Error subiendo imagen:', error);
-    throw new Error(
-      `No se pudo subir la imagen del regalo ${giftIndex + 1}: ${error.message}`
-    );
-  }
-}
-
-// --- Envío del formulario ---
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-
-  const participantName = participantNameInput.value.trim();
-  if (!participantName) {
-    showStatus('Por favor, ingresa tu nombre.', 'error');
-    return;
-  }
-
-  const giftCards = document.querySelectorAll('.gift-card');
-  const gifts = [];
-
-  for (let i = 0; i < giftCards.length; i++) {
-    const card = giftCards[i];
-    const nameInput = card.querySelector('.gift-name');
-    const linkInput = card.querySelector('.gift-link');
-    const giftName = nameInput.value.trim();
-
-    if (!giftName) {
-      showStatus(`El regalo ${i + 1} debe tener un nombre.`, 'error');
-      return;
-    }
-
-    let link = linkInput.value.trim();
-    if (link && !link.startsWith('http://') && !link.startsWith('https://')) {
-      link = 'https://' + link;
-    }
-
-    gifts.push({
-      nombre: giftName,
-      enlace: link || null,
-      imagenFile: selectedFiles[i] || null,
-    });
-  }
-
-  submitBtn.disabled = true;
-  submitBtn.textContent = 'Subiendo imágenes...';
-  showStatus('Procesando tu registro...', 'info');
-
-  try {
-    const giftDataForFirestore = [];
-
-    for (let i = 0; i < gifts.length; i++) {
-      const gift = gifts[i];
-      let imageUrl = null;
-
-      if (gift.imagenFile) {
-        submitBtn.textContent = `Subiendo imagen ${i + 1} de 3...`;
-        imageUrl = await uploadGiftImage(gift.imagenFile, participantName, i);
-      }
-
-      giftDataForFirestore.push({
-        nombre: gift.nombre,
-        enlace: gift.enlace,
-        imagenUrl: imageUrl,
-      });
-    }
-
-    submitBtn.textContent = 'Guardando en la base de datos...';
-
-    await addDoc(collection(db, 'participantes'), {
-      nombre: participantName,
-      regalos: giftDataForFirestore,
-      fechaRegistro: serverTimestamp(),
     });
 
-    showStatus(`✅ ¡${participantName} registrado correctamente!`, 'success');
+    document.getElementById(id).classList.add("activa");
 
-    form.reset();
-    for (let i = 0; i < 3; i++) {
-      clearPreview(i);
-      const fileInput = document.getElementById(`giftImg${i}`);
-      if (fileInput) fileInput.value = '';
-    }
-  } catch (error) {
-    console.error('Error en el registro:', error);
-    showStatus(
-      `❌ Error: ${error.message || 'No se pudo completar el registro. Intenta de nuevo.'}`,
-      'error'
-    );
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = '✨ Registrar participación';
-  }
+};
+
+// =============================================
+// PARTE 2 DE 3
+// VALIDACIONES, IMÁGENES Y GUARDADO
+// =============================================
+
+
+// =============================================
+// VISTA PREVIA DE IMÁGENES
+// =============================================
+
+document.querySelectorAll(".imagen").forEach(input => {
+
+    input.addEventListener("change", function() {
+
+        const archivo = this.files[0];
+
+        const preview = this.parentElement.querySelector(".preview");
+
+        if (!archivo) {
+
+            preview.src = "";
+
+            preview.style.display = "none";
+
+            return;
+
+        }
+
+        const tiposPermitidos = [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+        ];
+
+        if (!tiposPermitidos.includes(archivo.type)) {
+
+            alert("Selecciona una imagen JPG, PNG, WEBP o GIF.");
+
+            this.value = "";
+
+            preview.src = "";
+
+            preview.style.display = "none";
+
+            return;
+
+        }
+
+        if (archivo.size > 2 * 1024 * 1024) {
+
+            alert("La imagen debe pesar máximo 2 MB.");
+
+            this.value = "";
+
+            preview.src = "";
+
+            preview.style.display = "none";
+
+            return;
+
+        }
+
+        const lector = new FileReader();
+
+        lector.onload = function(evento) {
+
+            preview.src = evento.target.result;
+
+            preview.style.display = "block";
+
+        };
+
+        lector.readAsDataURL(archivo);
+
+    });
+
 });
 
-// --- Escuchar participantes en tiempo real ---
-function listenParticipants() {
-  const q = query(collection(db, 'participantes'), orderBy('fechaRegistro', 'desc'));
 
-  onSnapshot(
-    q,
-    (snapshot) => {
-      if (snapshot.empty) {
-        participantsContainer.innerHTML =
-          '<p class="loading-participants">Aún no hay participantes registrados.</p>';
+// =============================================
+// VALIDAR ENLACES
+// =============================================
+
+function validarLiga(valor) {
+
+    if (!valor) return "";
+
+    let url;
+
+    try {
+
+        url = new URL(valor);
+
+    } catch {
+
+        throw new Error("Uno de los enlaces no es válido.");
+
+    }
+
+    if (
+        url.protocol !== "https:" &&
+        url.protocol !== "http:"
+    ) {
+
+        throw new Error("El enlace debe comenzar con HTTP o HTTPS.");
+
+    }
+
+    if (url.href.length > 2000) {
+
+        throw new Error("El enlace supera los 2000 caracteres.");
+
+    }
+
+    return url.href;
+
+}
+
+
+// =============================================
+// OBTENER DATOS DEL FORMULARIO
+// =============================================
+
+function obtenerDatosFormulario() {
+
+    const nombre = document.getElementById("nombre")
+        .value.trim();
+
+    if (!nombre) {
+
+        throw new Error("Por favor escribe tu nombre.");
+
+    }
+
+    if (nombre.length > 60) {
+
+        throw new Error("El nombre no puede superar 60 caracteres.");
+
+    }
+
+    const bloques = document.querySelectorAll(".regalo");
+
+    if (bloques.length !== 3) {
+
+        throw new Error("Debes registrar exactamente tres regalos.");
+
+    }
+
+    const regalos = [];
+
+    bloques.forEach((bloque, indice) => {
+
+        const producto = bloque.querySelector(".producto")
+            .value.trim();
+
+        const liga = validarLiga(
+            bloque.querySelector(".liga").value.trim()
+        );
+
+        const archivo =
+            bloque.querySelector(".imagen").files[0] || null;
+
+        if (!producto) {
+
+            throw new Error(
+                `Debes escribir el nombre del regalo ${indice + 1}.`
+            );
+
+        }
+
+        if (producto.length > 100) {
+
+            throw new Error(
+                "El nombre del producto no puede superar 100 caracteres."
+            );
+
+        }
+
+        if (archivo) {
+
+            const tiposPermitidos = [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+            ];
+
+            if (!tiposPermitidos.includes(archivo.type)) {
+
+                throw new Error("Formato de imagen no permitido.");
+
+            }
+
+            if (archivo.size > 2 * 1024 * 1024) {
+
+                throw new Error("La imagen debe pesar máximo 2 MB.");
+
+            }
+
+        }
+
+        regalos.push({
+
+            producto: producto,
+
+            liga: liga,
+
+            archivo: archivo
+
+        });
+
+    });
+
+    return {
+
+        nombre: nombre,
+
+        regalos: regalos
+
+    };
+
+}
+
+
+// =============================================
+// SUBIR IMÁGENES A FIREBASE STORAGE
+// =============================================
+
+async function subirImagenes(regalos) {
+
+    const regalosFinales = [];
+
+    const uid = usuarioActual.uid;
+
+    const extensiones = {
+
+        "image/jpeg": "jpg",
+
+        "image/png": "png",
+
+        "image/webp": "webp",
+
+        "image/gif": "gif"
+
+    };
+
+    for (let i = 0; i < regalos.length; i++) {
+
+        const regalo = regalos[i];
+
+        let imagen = "";
+
+        if (regalo.archivo) {
+
+            const extension = extensiones[regalo.archivo.type];
+
+            const nombreArchivo =
+                `regalo-${i + 1}-${crypto.randomUUID()}.${extension}`;
+
+            const ruta =
+                `participantes/${uid}/${nombreArchivo}`;
+
+            const referencia = ref(storage, ruta);
+
+            await uploadBytes(
+
+                referencia,
+
+                regalo.archivo,
+
+                {
+
+                    contentType: regalo.archivo.type
+
+                }
+
+            );
+
+            imagen = await getDownloadURL(referencia);
+
+        }
+
+        regalosFinales.push({
+
+            producto: regalo.producto,
+
+            liga: regalo.liga,
+
+            imagen: imagen
+
+        });
+
+    }
+
+    return regalosFinales;
+
+}
+
+
+// =============================================
+// GUARDAR PARTICIPANTE
+// =============================================
+
+formulario.addEventListener("submit", async function(evento) {
+
+    evento.preventDefault();
+
+    if (enviando) return;
+
+    if (!usuarioActual || !conexionLista) {
+
+        mostrarMensaje("Espera a que Firebase se conecte.");
+
         return;
-      }
 
-      let html = '';
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        const nombre = data.nombre || 'Sin nombre';
-        const regalos = data.regalos || [];
-        const giftNames = regalos.map((g) => g.nombre).join(' · ');
-        html += `
-          <div class="participant-item">
-            <span class="participant-name">${escapeHtml(nombre)}</span>
-            <span class="participant-gifts">${escapeHtml(giftNames)}</span>
-          </div>
-        `;
-      });
-      participantsContainer.innerHTML = html;
-    },
-    (error) => {
-      console.error('Error escuchando participantes:', error);
-      participantsContainer.innerHTML =
-        '<p class="loading-participants">Error al cargar participantes.</p>';
     }
-  );
-}
 
-function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
+    enviando = true;
 
-listenParticipants();
+    botonGuardar.disabled = true;
 
-window.addEventListener('beforeunload', () => {
-  previewUrls.forEach((url) => {
-    if (url) URL.revokeObjectURL(url);
-  });
+    botonGuardar.textContent = "Guardando...";
+
+    try {
+
+        // VALIDAR FORMULARIO
+
+        const datos = obtenerDatosFormulario();
+
+        // COMPROBAR SI YA TIENE REGISTRO
+
+        if (
+            participantesActuales.some(persona =>
+                persona.id === usuarioActual.uid
+            )
+        ) {
+
+            throw new Error("Ya tienes un registro.");
+
+        }
+
+        // COMPROBAR NOMBRE REPETIDO
+        // La comprobación definitiva la realiza el backend.
+
+        const normalizar = texto =>
+            texto.normalize("NFKC")
+                .trim()
+                .toLocaleLowerCase("es");
+
+        if (
+            participantesActuales.some(persona =>
+                normalizar(persona.nombre) === normalizar(datos.nombre)
+            )
+        ) {
+
+            throw new Error("Este nombre ya está registrado.");
+
+        }
+
+        // SUBIR IMÁGENES
+
+        mostrarMensaje("Subiendo imágenes...", "exito");
+
+        const regalos = await subirImagenes(datos.regalos);
+
+        // GUARDAR EN FIRESTORE MEDIANTE CLOUD FUNCTION
+
+        mostrarMensaje("Guardando tus regalos en Firebase...", "exito");
+
+        await registrarParticipante({
+
+            nombre: datos.nombre,
+
+            regalos: regalos
+
+        });
+
+        // MENSAJE DE ÉXITO
+
+        mostrarMensaje(
+            "¡Tus regalos se guardaron correctamente! 🎉",
+            "exito"
+        );
+
+        // LIMPIAR FORMULARIO
+
+        formulario.reset();
+
+        document.querySelectorAll(".preview").forEach(img => {
+
+            img.src = "";
+
+            img.style.display = "none";
+
+        });
+
+        // MOSTRAR PARTICIPANTES
+
+        window.mostrarSeccion("participantes");
+
+    } catch (error) {
+
+        mostrarMensaje(mostrarError(error));
+
+    } finally {
+
+        enviando = false;
+
+        botonGuardar.disabled = !conexionLista;
+
+        botonGuardar.textContent = "Guardar mis regalos 🎁";
+
+    }
+
 });
+
+
+// =============================================
+// PARTE 3 DE 3
+// MOSTRAR, ELIMINAR Y SINCRONIZAR
+// =============================================
+
+
+// =============================================
+// ELIMINAR REGISTRO PROPIO
+// =============================================
+
+window.eliminarParticipante = async function(uid, nombre) {
+
+    if (!usuarioActual) {
+
+        alert("No hay una sesión activa.");
+
+        return;
+
+    }
+
+    // SOLAMENTE SE PUEDE ELIMINAR EL REGISTRO PROPIO
+
+    if (uid !== usuarioActual.uid) {
+
+        alert("Solamente puedes eliminar tu propio registro.");
+
+        return;
+
+    }
+
+    const confirmar = confirm(
+        `¿Deseas eliminar el registro de ${nombre} y sus tres regalos?`
+    );
+
+    if (!confirmar) return;
+
+    try {
+
+        await deleteDoc(
+            doc(db, "participantes", usuarioActual.uid)
+        );
+
+        alert("¡Tu registro se eliminó correctamente! 🗑️");
+
+    } catch (error) {
+
+        alert(mostrarError(error));
+
+    }
+
+};
+
+
+// =============================================
+// MOSTRAR PARTICIPANTES
+// =============================================
+
+function mostrarParticipantes() {
+
+    total.textContent = participantesActuales.length;
+
+    lista.innerHTML = "";
+
+    if (participantesActuales.length === 0) {
+
+        const vacio = document.createElement("p");
+
+        vacio.className = "vacio";
+
+        vacio.textContent =
+            "Todavía no hay participantes registrados.";
+
+        lista.appendChild(vacio);
+
+        return;
+
+    }
+
+    participantesActuales.forEach(persona => {
+
+        // TARJETA DEL PARTICIPANTE
+
+        const tarjeta = document.createElement("article");
+
+        tarjeta.className = "participante";
+
+
+        // BOTÓN ELIMINAR (SOLO PROPIETARIO)
+
+        if (persona.id === usuarioActual?.uid) {
+
+            const botonEliminar = document.createElement("button");
+
+            botonEliminar.type = "button";
+
+            botonEliminar.className = "eliminar";
+
+            botonEliminar.textContent = "🗑️";
+
+            botonEliminar.title = "Eliminar mi registro";
+
+            botonEliminar.setAttribute(
+                "aria-label",
+                "Eliminar mi registro"
+            );
+
+            botonEliminar.addEventListener("click", () => {
+
+                window.eliminarParticipante(
+                    persona.id,
+                    persona.nombre
+                );
+
+            });
+
+            tarjeta.appendChild(botonEliminar);
+
+        }
+
+
+        // NOMBRE
+
+        const titulo = document.createElement("h3");
+
+        titulo.textContent = "👤 " + persona.nombre;
+
+        tarjeta.appendChild(titulo);
+
+
+        // PRODUCTOS
+
+        const productos = document.createElement("div");
+
+        productos.className = "productos";
+
+        (persona.regalos || []).forEach((regalo, indice) => {
+
+            const item = document.createElement("div");
+
+            item.className = "producto-card";
+
+
+            // NOMBRE DEL REGALO
+
+            const nombre = document.createElement("h4");
+
+            nombre.textContent =
+                `Opción ${indice + 1}: ${regalo.producto}`;
+
+            item.appendChild(nombre);
+
+
+            // IMAGEN
+
+            if (regalo.imagen) {
+
+                const imagen = document.createElement("img");
+
+                imagen.src = regalo.imagen;
+
+                imagen.alt = regalo.producto;
+
+                imagen.loading = "lazy";
+
+                imagen.onerror = function() {
+
+                    this.remove();
+
+                };
+
+                item.appendChild(imagen);
+
+            }
+
+
+            // ENLACE
+
+            if (regalo.liga) {
+
+                try {
+
+                    const url = new URL(regalo.liga);
+
+                    if (
+                        url.protocol === "https:" ||
+                        url.protocol === "http:"
+                    ) {
+
+                        const enlace = document.createElement("a");
+
+                        enlace.href = url.href;
+
+                        enlace.textContent = "Ver producto ↗";
+
+                        enlace.target = "_blank";
+
+                        enlace.rel = "noopener noreferrer";
+
+                        item.appendChild(enlace);
+
+                    }
+
+                } catch {
+
+                    const aviso = document.createElement("p");
+
+                    aviso.textContent = "Enlace no válido.";
+
+                    item.appendChild(aviso);
+
+                }
+
+            } else {
+
+                const sinLiga = document.createElement("p");
+
+                sinLiga.textContent = "Sin enlace de compra.";
+
+                item.appendChild(sinLiga);
+
+            }
+
+            productos.appendChild(item);
+
+        });
+
+        tarjeta.appendChild(productos);
+
+        lista.appendChild(tarjeta);
+
+    });
+
+}
+
+
+// =============================================
+// ESCUCHAR FIRESTORE EN TIEMPO REAL
+// =============================================
+
+function escucharParticipantes() {
+
+    if (detenerEscucha) {
+
+        detenerEscucha();
+
+    }
+
+    detenerEscucha = onSnapshot(
+
+        participantesRef,
+
+        snapshot => {
+
+            participantesActuales = snapshot.docs.map(documento => ({
+
+                id: documento.id,
+
+                ...documento.data()
+
+            }));
+
+            // ORDENAR POR NOMBRE
+
+            participantesActuales.sort((a, b) =>
+
+                a.nombre.localeCompare(b.nombre, "es")
+
+            );
+
+            // ACTUALIZAR PANTALLA
+
+            mostrarParticipantes();
+
+            conexionLista = true;
+
+            estadoConexion.textContent =
+                "Conectado con Firebase. Actualización en tiempo real activa.";
+
+            botonGuardar.disabled = enviando;
+
+        },
+
+        error => {
+
+            console.error("Error Firestore:", error);
+
+            conexionLista = false;
+
+            botonGuardar.disabled = true;
+
+            estadoConexion.textContent =
+                "No se pudieron consultar los participantes.";
+
+            mostrarMensaje(mostrarError(error));
+
+        }
+
+    );
+
+}
+
+
+// =============================================
+// AUTENTICACIÓN ANÓNIMA
+// =============================================
+
+onAuthStateChanged(auth, async usuario => {
+
+    try {
+
+        if (!usuario) {
+
+            estadoConexion.textContent =
+                "Iniciando sesión anónima...";
+
+            await signInAnonymously(auth);
+
+            return;
+
+        }
+
+        usuarioActual = usuario;
+
+        estadoConexion.textContent =
+            "Autenticación correcta. Conectando con Firestore...";
+
+        escucharParticipantes();
+
+    } catch (error) {
+
+        console.error("Error de autenticación:", error);
+
+        usuarioActual = null;
+
+        conexionLista = false;
+
+        botonGuardar.disabled = true;
+
+        estadoConexion.textContent =
+            "No se pudo iniciar sesión.";
+
+        mostrarMensaje(mostrarError(error));
+
+    }
+
+});
+
+
+// =============================================
+// INICIAR APLICACIÓN
+// =============================================
+
+mostrarParticipantes();
+
+
+
